@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Tag, Users, Wand2 } from 'lucide-react'
+import { ChevronRight, Tag, TrendingUp, Users, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { db } from '@/db/db'
 import { useToast } from '@/components/ui/Toast'
@@ -68,6 +68,14 @@ export function SettingsPage() {
               {formatCurrency(totalOwedToMe)}
             </span>
           )}
+          <ChevronRight className="h-4 w-4 text-gray-300" />
+        </Link>
+        <Link
+          to="/impostazioni/simulatore"
+          className="tap-target flex items-center gap-3 px-3 py-3 active:bg-gray-50 dark:active:bg-gray-800/60"
+        >
+          <TrendingUp className="h-5 w-5 text-gray-400" />
+          <span className="flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">Simulatore di spesa</span>
           <ChevronRight className="h-4 w-4 text-gray-300" />
         </Link>
       </div>
