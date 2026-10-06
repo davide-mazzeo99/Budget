@@ -200,6 +200,11 @@ function citationHtml(s) {
     } };
     walk(s.tokens);
   }
+  if (text && !bib) {
+    // Derive BibTeX from the guide's citation line (no extra facts added).
+    const m = text.match(/et al\.\s+(.+?\.)\s+(\w+)\s+(\d+),\s*([\d–-]+)\s*\((\d{4})\)\.\s*doi:(\S+)/);
+    if (m) bib = `@article{avsec${m[5]}alphagenome,\n  author  = {Avsec, {\\v{Z}}. and others},\n  title   = {${m[1].replace(/\.$/, '')}},\n  journal = {${m[2]}},\n  volume  = {${m[3]}},\n  pages   = {${m[4].replace('–', '--')}},\n  year    = {${m[5]}},\n  doi     = {${m[6]}}\n}`;
+  }
   const fallbackText = 'Avsec et al., Nature 2026 — AlphaGenome (Google DeepMind). TODO: full reference from guide §11.';
   const fallbackBib = '% TODO: add the BibTeX entry from guide §11 (not present in this build of the guide).';
   return `<div class="citation card">

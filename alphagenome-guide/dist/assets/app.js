@@ -135,6 +135,27 @@
       s.innerHTML = '<option value="">' + h + ': all</option>' + keys.map(function (k) { return '<option>' + k.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>'; }).join('');
       s.setAttribute('data-col', col); tools.appendChild(s); selects.push(s);
     });
+    // Use-case catalogue: "task" (use-case column) and "output type" (keywords found in the outputs/scorers column).
+    var taskCol = heads.findIndex(function (h) { return /use case/i.test(h); });
+    var outCol = heads.findIndex(function (h) { return /output|scorer/i.test(h); });
+    var taskSel = null, outSel = null;
+    if (taskCol >= 0) {
+      taskSel = document.createElement('select'); taskSel.setAttribute('aria-label', 'Filter by task');
+      taskSel.innerHTML = '<option value="">Task: all</option>' + rows.map(function (r, i) {
+        return '<option value="' + i + '">' + r.cells[taskCol].textContent.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+      }).join('');
+      tools.appendChild(taskSel);
+    }
+    if (outCol >= 0) {
+      var kw = {};
+      rows.forEach(function (r) { (r.cells[outCol].textContent.match(/[A-Z][A-Z0-9]{2,}(?:_[A-Z0-9]+)*/g) || []).forEach(function (k) { kw[k] = 1; }); });
+      var kws = Object.keys(kw).sort();
+      if (kws.length > 1) {
+        outSel = document.createElement('select'); outSel.setAttribute('aria-label', 'Filter by output type');
+        outSel.innerHTML = '<option value="">Output type: all</option>' + kws.map(function (k) { return '<option>' + k + '</option>'; }).join('');
+        tools.appendChild(outSel);
+      }
+    }
     var count = document.createElement('span'); count.className = 'count'; count.setAttribute('aria-live', 'polite');
     tools.appendChild(count);
     wrap.parentNode.insertBefore(tools, wrap);
@@ -142,12 +163,14 @@
       var term = q.value.trim().toLowerCase(), n = 0;
       rows.forEach(function (r) {
         var ok = !term || r.textContent.toLowerCase().indexOf(term) >= 0;
+        if (ok && taskSel && taskSel.value && String(rows.indexOf(r)) !== taskSel.value) ok = false;
+        if (ok && outSel && outSel.value && r.cells[outCol].textContent.indexOf(outSel.value) < 0) ok = false;
         selects.forEach(function (s) { if (ok && s.value && r.cells[+s.getAttribute('data-col')].textContent.trim() !== s.value) ok = false; });
         r.hidden = !ok; if (ok) n++;
       });
       count.textContent = n + ' of ' + rows.length + ' rows';
     }
-    q.addEventListener('input', apply); selects.forEach(function (s) { s.addEventListener('change', apply); }); apply();
+    q.addEventListener('input', apply); [taskSel, outSel].forEach(function (s) { if (s) s.addEventListener('change', apply); }); selects.forEach(function (s) { s.addEventListener('change', apply); }); apply();
   });
 
   /* ---- recipe <details>: open when targeted, expand for print ---- */

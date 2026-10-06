@@ -140,6 +140,7 @@ th[aria-sort="ascending"] button.sort::after { content: "↑"; color: var(--acce
 th[aria-sort="descending"] button.sort::after { content: "↓"; color: var(--accent); }
 .table-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
 .table-tools input, .table-tools select, .field input, .field select { font: inherit; font-size: 14.5px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); }
+.table-tools input, .table-tools select { max-width: 100%; min-width: 0; flex: 1 1 180px; }
 .table-tools .count { align-self: center; color: var(--muted); font-size: 13px; }
 
 /* callouts */

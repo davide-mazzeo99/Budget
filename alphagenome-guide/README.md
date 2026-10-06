@@ -20,4 +20,4 @@ Either: *Settings → Pages → Deploy from a branch →* the branch, folder is 
 
 ## Notes
 - Never put an API key in the site; the placeholder is `ALPHA_GENOME_API_KEY`.
-- The snippet builder's scorer keys (`RECOMMENDED_VARIANT_SCORERS[...]`), `tidy_scores` column names and merged splice score are marked `TODO` in the generated code: guide §6 was not in the supplied file, so verify against https://alphagenomedocs.com.
+- The snippet builder generates code from the guide's recipes §6.5 and §6.6.1 (verbatim function bodies). If the API changes, update the guide and `src/builder.js` together.

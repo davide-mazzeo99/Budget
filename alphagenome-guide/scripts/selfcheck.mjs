@@ -92,9 +92,9 @@ page = await open(1280, 900, 'snippet-builder.html');
 const code = await page.locator('#snippet-output').textContent();
 check('builder output contains score_variant', code.includes('score_variant'));
 for (const k of ['genome.Variant', 'reference_interval.resize', 'tidy_scores', 'ALPHA_GENOME_API_KEY']) check(`builder output contains ${k}`, code.includes(k));
-check('no merged splice block when no splice scorer', !code.includes('merged_splice_score'));
+check('no merged splice block when no splice scorer', !code.includes('merged_splicing'));
 await page.check('#scorers input[value="SPLICE_SITES"]');
-check('splice scorer adds merged splicing score', (await page.locator('#snippet-output').textContent()).includes('merged_splice_score'));
+check('splice scorer adds merged splicing score', (await page.locator('#snippet-output').textContent()).includes('merged_splicing'));
 await page.fill('#f-ref', 'N');
 check('invalid REF is rejected', (await page.locator('#e-ref').textContent()).length > 0 && (await page.locator('#snippet-output').textContent()).startsWith('# Fix'));
 await page.fill('#f-ref', 'a'); await page.fill('#f-pos', '0');
@@ -105,7 +105,7 @@ await page.fill('#f-chrom', 'chrX');
 await page.click('[data-onto="CL:0000084"]');
 await page.selectOption('#f-len', 'SEQUENCE_LENGTH_16KB');
 const code2 = await page.locator('#snippet-output').textContent();
-check('form values flow into code', code2.includes("chrX:123:A>C") && code2.includes('CL:0000084') && code2.includes('SEQUENCE_LENGTH_16KB'));
+check('form values flow into code', code2.includes("genome.Variant('chrX', 123, 'A', 'C')") && code2.includes('CL:0000084') && code2.includes('SEQUENCE_LENGTH_16KB'));
 await page.screenshot({ path: path.join(SHOTS, 'builder-1280.png'), fullPage: true });
 
 // ---- mobile ----
@@ -144,6 +144,15 @@ if (await page.locator('table[data-filterable]').count()) {
   await page.fill('.table-tools input', 'splic');
   const n1 = await page.locator('table[data-filterable] tbody tr:not([hidden])').count();
   check('use-case table filters', n1 < n0, `${n0} → ${n1}`);
+  await page.fill('.table-tools input', '');
+  await page.selectOption('.table-tools select[aria-label="Filter by output type"]', 'DNASE');
+  const n2 = await page.locator('table[data-filterable] tbody tr:not([hidden])').count();
+  check('output-type filter works', n2 > 0 && n2 < n0, `${n0} → ${n2}`);
+  await page.selectOption('.table-tools select[aria-label="Filter by output type"]', '');
+  await page.selectOption('.table-tools select[aria-label="Filter by task"]', { index: 2 });
+  check('task filter works', (await page.locator('table[data-filterable] tbody tr:not([hidden])').count()) === 1);
+  check('BibTeX generated from the guide citation', (await page.locator('#cite-bib').textContent()).includes('10.1038/s41586-025-10014-0'));
+  check('14 recipe cards (6.1–6.14)', (await page.locator('details.recipe').count()) === 14, String(await page.locator('details.recipe').count()));
 }
 
 check('no console errors / warnings / failed requests', errors.length === 0, errors.join(' | '));
