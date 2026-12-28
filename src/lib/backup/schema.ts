@@ -90,7 +90,6 @@ const importPresetSchema = z.object({
 const settingsSchema = z.object({
   id: z.string(),
   lastBackupAt: z.number().optional(),
-  priceApiKey: z.string().optional(),
   seedLoaded: z.boolean().optional(),
 })
 

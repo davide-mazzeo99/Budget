@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { Trash2 } from 'lucide-react'
-import { db } from '@/db/db'
 import { Sheet } from '@/components/ui/Sheet'
-import { SymbolSearchPicker } from '@/components/portfolio/SymbolSearchPicker'
 import { addHolding, deleteHolding, updateHolding } from '@/db/repo/holdings'
 import { useToast } from '@/components/ui/Toast'
 import { parseDecimalInput } from '@/lib/amount'
@@ -23,7 +20,6 @@ function toInputValue(value: number): string {
 
 export function HoldingEditSheet({ draft: initialDraft, onClose }: HoldingEditSheetProps) {
   const { showToast } = useToast()
-  const settings = useLiveQuery(() => db.settings.get('settings'), [])
   const [name, setName] = useState('')
   const [assetType, setAssetType] = useState<AssetType>('security')
   const [ticker, setTicker] = useState('')
@@ -84,8 +80,6 @@ export function HoldingEditSheet({ draft: initialDraft, onClose }: HoldingEditSh
       avgCost,
       currentPrice,
       priceIsLive: false,
-      // Changing asset type invalidates any cached CoinGecko id from a previous lookup.
-      coinGeckoId: assetType === 'crypto' ? draft.coinGeckoId : undefined,
     }
     if (draft.id) {
       await updateHolding(draft.id, payload)
@@ -168,11 +162,11 @@ export function HoldingEditSheet({ draft: initialDraft, onClose }: HoldingEditSh
           </div>
           <p className="mt-1 text-[11px] text-gray-400">
             {assetType === 'crypto'
-              ? 'Il prezzo si aggiorna da CoinGecko usando il ticker qui sotto (es. BTC).'
+              ? 'Il prezzo va aggiornato a mano quando controlli la quotazione.'
               : assetType === 'security'
-                ? 'Azioni singole o ETF azionari: il prezzo si aggiorna da Twelve Data usando il ticker, se hai impostato una API key in Impostazioni.'
+                ? 'Azioni singole o ETF azionari: il prezzo va aggiornato a mano quando controlli la quotazione.'
                 : assetType === 'bond'
-                  ? 'Titoli di stato, obbligazioni o ETF/fondi a reddito fisso: il prezzo si aggiorna da Twelve Data usando il ticker, come per l\'azionario.'
+                  ? 'Titoli di stato, obbligazioni o ETF/fondi a reddito fisso: il prezzo va aggiornato a mano quando controlli la quotazione.'
                   : 'Per un piano di accumulo (PAC) senza una quantità di quote da seguire: aggiorna a mano il capitale versato e il valore attuale quando controlli la app della piattaforma.'}
           </p>
         </div>
@@ -198,16 +192,6 @@ export function HoldingEditSheet({ draft: initialDraft, onClose }: HoldingEditSh
               />
             </label>
           </div>
-        )}
-
-        {(assetType === 'security' || assetType === 'bond') && (
-          <SymbolSearchPicker
-            apiKey={settings?.priceApiKey}
-            onPick={(r) => {
-              setTicker(r.symbol)
-              if (!name.trim()) setName(r.name)
-            }}
-          />
         )}
 
         {!isAccumulation && (

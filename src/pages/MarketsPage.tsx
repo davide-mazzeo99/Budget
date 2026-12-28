@@ -1,19 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ExternalLink, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { ChevronLeft, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { db } from '@/db/db'
 import { Sheet } from '@/components/ui/Sheet'
-import { SymbolSearchPicker } from '@/components/portfolio/SymbolSearchPicker'
 import { useToast } from '@/components/ui/Toast'
-import { ensureDefaultIndices, addIndex, deleteIndex, refreshIndexPrices, updateIndexTicker } from '@/db/repo/indices'
+import { ensureDefaultIndices, addIndex, deleteIndex, updateIndexTicker } from '@/db/repo/indices'
 import { formatCurrency, formatPercent } from '@/lib/format'
 import type { MarketIndex } from '@/types'
 
 const INVESTING_URL = 'https://it.investing.com/indices/major-indices'
-
-/** Ogni quanto riprovare l'aggiornamento mentre la pagina resta aperta, come nel Portafoglio. */
-const AUTO_REFRESH_INTERVAL_MS = 5 * 60 * 1000
 
 function IndexRow({ index, onTap }: { index: MarketIndex; onTap: () => void }) {
   const positive = (index.changePercent ?? 0) >= 0
@@ -48,14 +44,9 @@ function IndexRow({ index, onTap }: { index: MarketIndex; onTap: () => void }) {
 export function MarketsPage() {
   const { showToast } = useToast()
   const indices = useLiveQuery(() => db.marketIndices.toArray(), [], [] as MarketIndex[])
-  const settings = useLiveQuery(() => db.settings.get('settings'), [])
   const [editing, setEditing] = useState<MarketIndex | null>(null)
   const [tickerInput, setTickerInput] = useState('')
   const [draft, setDraft] = useState<{ name: string; ticker: string; region: 'italia' | 'mondo' } | null>(null)
-  const [refreshing, setRefreshing] = useState(false)
-  const [lastRefreshAt, setLastRefreshAt] = useState<Date | null>(null)
-  const autoRefreshedRef = useRef(false)
-  const refreshingRef = useRef(false)
 
   useEffect(() => {
     ensureDefaultIndices()
@@ -64,44 +55,6 @@ export function MarketsPage() {
   useEffect(() => {
     setTickerInput(editing?.ticker ?? '')
   }, [editing])
-
-  async function handleRefresh(silent = false) {
-    if (indices.length === 0 || refreshingRef.current) return
-    refreshingRef.current = true
-    setRefreshing(true)
-    try {
-      const { updated, failed, rateLimited, invalidKey } = await refreshIndexPrices(settings?.priceApiKey)
-      setLastRefreshAt(new Date())
-      if (!silent || updated > 0) {
-        if (!settings?.priceApiKey) {
-          showToast('Manca la API key Twelve Data in Impostazioni')
-        } else if (updated === 0) {
-          if (invalidKey > 0) showToast('La API key Twelve Data non è valida: controllala in Impostazioni')
-          else if (rateLimited > 0) showToast('Limite di richieste Twelve Data raggiunto: riprova tra un minuto')
-          else showToast(failed > 0 ? 'Nessun indice aggiornato: controlla i ticker' : 'Nessun indice da aggiornare')
-        } else {
-          showToast(`${updated} indici aggiornati${failed > 0 ? `, ${failed} non trovati` : ''}`)
-        }
-      }
-    } finally {
-      refreshingRef.current = false
-      setRefreshing(false)
-    }
-  }
-
-  useEffect(() => {
-    if (autoRefreshedRef.current || indices.length === 0) return
-    autoRefreshedRef.current = true
-    handleRefresh(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [indices.length])
-
-  useEffect(() => {
-    if (indices.length === 0) return
-    const id = setInterval(() => handleRefresh(true), AUTO_REFRESH_INTERVAL_MS)
-    return () => clearInterval(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [indices.length, settings?.priceApiKey])
 
   const italia = useMemo(() => indices.filter((i) => i.region === 'italia'), [indices])
   const mondo = useMemo(() => indices.filter((i) => i.region === 'mondo'), [indices])
@@ -137,27 +90,11 @@ export function MarketsPage() {
           <ChevronLeft className="h-5 w-5" />
         </Link>
         <h1 className="flex-1 text-2xl font-bold text-gray-900 dark:text-gray-100">Mercati</h1>
-        {lastRefreshAt && (
-          <span className="text-[11px] text-gray-400">
-            Aggiornato alle {lastRefreshAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
-          </span>
-        )}
-        <button
-          onClick={() => handleRefresh(false)}
-          disabled={refreshing}
-          aria-label="Aggiorna indici"
-          className="tap-target flex items-center justify-center rounded-full text-gray-500 active:bg-gray-200 disabled:opacity-50 dark:text-gray-400 dark:active:bg-gray-800"
-        >
-          <RefreshCw className={`h-5 w-5 ${refreshing ? 'animate-spin' : ''}`} />
-        </button>
       </div>
 
       <p className="mb-3 text-xs text-gray-400">
         Solo di riferimento: gli indici non contano nel valore o nel P/L del Portafoglio, dato che non sono una
-        posizione investita. I prezzi arrivano da Twelve Data (stessa API key di Azionario/Obbligazionario in
-        Impostazioni) e si aggiornano da soli ogni 5 minuti mentre resti su questa scheda. Se un indice mostra
-        "Non aggiornato", il ticker di default potrebbe non corrispondere a quello usato da Twelve Data: toccalo
-        per correggerlo.
+        posizione investita. Tocca un indice per aggiornarne a mano il valore quando lo controlli.
       </p>
 
       {italia.length > 0 && (
@@ -220,7 +157,7 @@ export function MarketsPage() {
         }
       >
         <label className="flex flex-col gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-          Ticker Twelve Data
+          Ticker (solo riferimento)
           <input
             type="text"
             value={tickerInput}
@@ -228,7 +165,6 @@ export function MarketsPage() {
             className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
           />
         </label>
-        <SymbolSearchPicker apiKey={settings?.priceApiKey} onPick={(r) => setTickerInput(r.symbol)} />
       </Sheet>
 
       <Sheet
@@ -257,7 +193,7 @@ export function MarketsPage() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-              Ticker Twelve Data
+              Ticker (solo riferimento)
               <input
                 type="text"
                 value={draft.ticker}
@@ -266,10 +202,6 @@ export function MarketsPage() {
                 className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
               />
             </label>
-            <SymbolSearchPicker
-              apiKey={settings?.priceApiKey}
-              onPick={(r) => setDraft({ ...draft, ticker: r.symbol, name: draft.name || r.name })}
-            />
             <div>
               <p className="mb-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">Regione</p>
               <div className="grid grid-cols-2 gap-2">
