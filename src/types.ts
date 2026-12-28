@@ -82,11 +82,9 @@ export interface Holding {
   /** Per 'accumulation' è il valore attuale totale, non un prezzo per unità. */
   currentPrice: number
   lastPriceUpdate: string
-  /** 'crypto' looks up the price on CoinGecko, 'security' on Twelve Data, 'accumulation' (es. PAC ETF) è sempre manuale. */
+  /** 'accumulation' (es. PAC ETF) non ha una quantità di quote da tracciare; per gli altri è solo un'etichetta informativa — il prezzo è sempre inserito a mano. */
   assetType?: AssetType
-  /** Resolved CoinGecko coin id, cached after the first successful lookup by ticker. */
-  coinGeckoId?: string
-  /** true if lastPriceUpdate came from an automatic market lookup rather than a manual edit. */
+  /** true se lastPriceUpdate viene da un vecchio aggiornamento automatico (funzione non più presente) anziché da una modifica a mano. */
   priceIsLive?: boolean
 }
 
@@ -140,9 +138,5 @@ export interface ImportPreset {
 export interface Settings {
   id: string
   lastBackupAt?: number
-  /** Twelve Data API key, per azioni/ETF/obbligazionari. */
-  priceApiKey?: string
-  /** CoinGecko "Demo" API key (opzionale), per rendere più affidabile l'aggiornamento cripto. */
-  coinGeckoApiKey?: string
   seedLoaded?: boolean
 }
